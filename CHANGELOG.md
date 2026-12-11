@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Self-check: a copy that uses more than 25% of one core for 5 minutes in a row
+  (normal is 1 to 3%) logs it and hands over to a fresh copy, which waits for
+  the old one to quit so the shortcuts stay free. A copy that had run for weeks
+  was found at about half a core with nothing to tile, keeping WindowServer
+  busy enough to make a full-screen game stutter.
+- The menu bar tooltip is set only when it changes, not on every poll.
+
 - An answer from Terminal that would drop every window Corral knows (Terminal
   not found, or Terminal listing none) is ignored until it comes three times in
   a row, even when no window is on screen either. Ignored answers, forgotten

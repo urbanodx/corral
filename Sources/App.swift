@@ -30,6 +30,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // A self-check restart starts this copy before the old one has quit: wait for it (10 s
+        // at most), so its shortcuts and its menu bar item are free.
+        let args = CommandLine.arguments
+        if let i = args.firstIndex(of: "--after"), i + 1 < args.count, let pid = pid_t(args[i + 1]) {
+            launch(after: pid, until: Date().addingTimeInterval(10))
+        } else {
+            launch(after: nil, until: Date())
+        }
+    }
+
+    private func launch(after pid: pid_t?, until deadline: Date) {
+        if let pid, kill(pid, 0) == 0, Date() < deadline {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { self.launch(after: pid, until: deadline) }
+            return
+        }
         let c = Corral()
         c.start()
         corral = c
@@ -79,6 +94,10 @@ final class Corral: NSObject, NSMenuDelegate {
 
     private static let log = Logger(subsystem: "com.urbanodx.corral", category: "snapshot")
     private static let loginLog = Logger(subsystem: "com.urbanodx.corral", category: "login")
+    private static let checkLog = Logger(subsystem: "com.urbanodx.corral", category: "selfcheck")
+    private lazy var selfCheck = SelfCheck(percent: settings.selfCheckPercent)
+    private var checkTimer: Timer?
+    private var shownTip = ""
     private var pendingTile: DispatchWorkItem?
     private var problem: Problem?
     private var timer: Timer?
@@ -124,7 +143,44 @@ final class Corral: NSObject, NSMenuDelegate {
         t.tolerance = 0.2
         RunLoop.main.add(t, forMode: .common)
         timer = t
+        let check = Timer(timeInterval: 60, repeats: true) { [weak self] _ in self?.checkSelf() }
+        check.tolerance = 5
+        RunLoop.main.add(check, forMode: .common)
+        checkTimer = check
+        _ = selfCheck.tick()     // the first reading of the first minute
         poll()
+    }
+
+    /// See `SelfCheck`. The log line carries numbers only, so it can go into an issue as it is.
+    private func checkSelf() {
+        guard selfCheck.tick() else { return }
+        let line = "self-check: over \(Int(selfCheck.percent))% CPU for \(selfCheck.minutes) minutes in a row ("
+            + selfCheck.readings.map { String(Int($0.rounded())) }.joined(separator: " ")
+            + "), up \(Int(selfCheck.uptime / 3600)) h, \(windows.count) Terminal windows, \(NSApp.windows.count) own windows"
+        selfCheck.reset()
+        guard selfCheck.uptime >= settings.selfCheckMinUptime else {
+            Self.checkLog.notice("\(line, privacy: .public); up too short to restart")
+            return
+        }
+        Self.checkLog.notice("\(line, privacy: .public); starting a fresh copy")
+        restartFresh()
+    }
+
+    /// Starts a new copy, which waits for this one to quit, then quits (saving state on the way out).
+    private func restartFresh() {
+        let config = NSWorkspace.OpenConfiguration()
+        config.createsNewApplicationInstance = true
+        config.activates = false
+        config.arguments = ["--after", String(getpid())]
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config) { _, error in
+            DispatchQueue.main.async {
+                if let error {
+                    Self.checkLog.error("could not start a fresh copy (error \((error as NSError).code, privacy: .public)); keeps running")
+                    return
+                }
+                NSApp.terminate(nil)
+            }
+        }
     }
 
     private func registerHotKeys() {
@@ -681,7 +737,12 @@ final class Corral: NSObject, NSMenuDelegate {
             }
             shownStatus = key
         }
-        statusItem.button?.toolTip = "Corral: \(asking) asking, \(waiting) finished and waiting, \(working) working"
+        // Only on a change: this runs at least once a second.
+        let tip = "Corral: \(asking) asking, \(waiting) finished and waiting, \(working) working"
+        if tip != shownTip {
+            statusItem.button?.toolTip = tip
+            shownTip = tip
+        }
         if settings.highlightWaiting {
             var targets: [Int: Borders.Target] = [:]
             for s in tracker.sessions where s.needsYou && s.window.tileable {

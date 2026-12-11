@@ -54,8 +54,16 @@ final class Settings {
             "highlightWaiting": true,
             "gap": 4.0,
             "mainFraction": 0.6,
+            "selfCheckPercent": 25.0,
+            "selfCheckMinUptime": 3600.0,
         ])
     }
+
+    /// A copy busier than this (percent of one core) for 5 minutes in a row starts a fresh copy.
+    var selfCheckPercent: Double { d.double(forKey: "selfCheckPercent") }
+    /// A copy running for less than this (seconds) only logs it: a fresh copy that is busy would
+    /// be busy again.
+    var selfCheckMinUptime: Double { d.double(forKey: "selfCheckMinUptime") }
 
     var autoTile: Bool {
         get { d.bool(forKey: "autoTile") }

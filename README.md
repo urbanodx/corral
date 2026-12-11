@@ -188,6 +188,16 @@ folder or a session name, so you can paste them into an issue as they are:
 - `window 1234 was missing from 1 Terminal answer(s) and is back`: the window
   came back before Corral forgot it.
 - `could not register ⌃⌥T (status ...)`: another app holds that shortcut.
+- `self-check: over 25% CPU for 5 minutes in a row (41 52 48 55 50), up 880 h, 0 Terminal windows, 0 own windows; starting a fresh copy`:
+  Corral normally uses 1 to 3% of one core. One copy, after weeks of running,
+  was found using half a core with nothing to tile and keeping WindowServer
+  busy enough to make a full-screen game stutter, while a fresh copy used
+  almost nothing. So a copy that stays busy starts a fresh one and quits; the
+  layout state carries over. A copy up for less than an hour only logs it
+  (`up too short to restart`). Tune with
+  `defaults write com.urbanodx.corral selfCheckPercent -float 25` and
+  `selfCheckMinUptime -float 3600` (seconds). If you see this line, an issue
+  with it helps find the cause.
 - `open at login failed: ...`: macOS refused the login item.
 
 These lines come from builds of `pro` after 0.4.0 (see "Unreleased" in

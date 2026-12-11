@@ -8,7 +8,7 @@ No deploy workflow and no CI on purpose (a self-hosted runner must never serve a
 ## Stack and layout
 
 - Swift 5.10+ compiled straight from the `Makefile` with `swiftc` (macOS 13+, Command Line Tools only, no Xcode project, no SwiftPM, no XCTest); bundle id `com.urbanodx.corral`, version in the `Makefile` `VERSION`.
-- `Sources/Layout.swift` pure grid math; `TerminalBridge.swift` reads Terminal over AppleScript; `WindowMover.swift` moves windows over Accessibility; `ClaudeMonitor.swift` reads `<config dir>/sessions/<pid>.json` and `ps`; `Sessions.swift`, `Borders.swift`, `HotKeys.swift`, `Screens.swift`; `App.swift` holds `@main`, the menu and the wiring.
+- `Sources/Layout.swift` pure grid math; `TerminalBridge.swift` reads Terminal over AppleScript; `WindowMover.swift` moves windows over Accessibility; `ClaudeMonitor.swift` reads `<config dir>/sessions/<pid>.json` and `ps`; `Sessions.swift`, `Borders.swift`, `HotKeys.swift`, `Screens.swift`; `SelfCheck.swift` restarts a copy that stays busy; `App.swift` holds `@main`, the menu and the wiring.
 - `Tests/main.swift` is a small `check()` harness built against every source but `App.swift`; `Resources/Info.plist`; `scripts/make-cert.sh`; `docs/corral.gif` (illustration, made-up sessions); `CHANGELOG.md` with an `Unreleased` section.
 
 ## Key commands
